@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<rect width="512" height="512" rx="112" fill="#0b5d4d" />
+	<!-- 안내문 종이 -->
+	<path d="M150 96h150l72 72v236a16 16 0 0 1-16 16H150a16 16 0 0 1-16-16V112a16 16 0 0 1 16-16Z" fill="#ffffff" />
+	<path d="M300 96v56a16 16 0 0 0 16 16h56Z" fill="#b9d8cf" />
+	<!-- 글 줄 -->
+	<rect x="174" y="212" width="160" height="20" rx="10" fill="#0b5d4d" opacity="0.35" />
+	<rect x="174" y="256" width="120" height="20" rx="10" fill="#0b5d4d" opacity="0.35" />
+	<!-- 이해했다는 뜻의 체크 -->
+	<circle cx="336" cy="356" r="78" fill="#f2b33d" />
+	<path d="m298 358 28 28 50-56" fill="none" stroke="#1c2321" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

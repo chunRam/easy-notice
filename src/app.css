@@ -1,0 +1,151 @@
+/* 앱 전체에 쓰는 색·글씨·버튼 모양. 어르신도 읽기 쉽게 글씨를 크게, 색 대비를 높게 잡았습니다. */
+
+:root {
+	color-scheme: light;
+	--bg: #f6f3ec;
+	--surface: #ffffff;
+	--ink: #1c2321;
+	--muted: #56605c;
+	--line: #d9d4c7;
+	--primary: #0b5d4d;
+	--primary-dark: #084638;
+	--primary-soft: #e3f1ec;
+	--warn-bg: #fff3dc;
+	--warn-ink: #6b4100;
+	--danger-bg: #fde8e4;
+	--danger-ink: #8a1c0e;
+	--radius: 16px;
+	--shadow: 0 1px 2px rgb(28 35 33 / 6%), 0 4px 14px rgb(28 35 33 / 6%);
+}
+
+/* 모든 크기를 rem으로 잡아서, 이 값 하나로 화면 전체 글씨 크기가 바뀝니다. */
+html {
+	font-size: 112.5%;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+html.large {
+	font-size: 137.5%;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font-family:
+		'Pretendard Variable',
+		Pretendard,
+		-apple-system,
+		BlinkMacSystemFont,
+		'Apple SD Gothic Neo',
+		'Noto Sans KR',
+		'Malgun Gothic',
+		'Segoe UI',
+		Roboto,
+		sans-serif;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+
+/* 한국어는 낱말 중간에서 줄이 바뀌지 않게 합니다. (중국어에는 적용하면 안 됩니다.) */
+:lang(ko) {
+	word-break: keep-all;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+	margin: 0;
+}
+ul,
+ol {
+	padding: 0;
+	list-style: none;
+}
+
+button,
+input,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	min-height: 3.4rem;
+	padding: 0.7rem 1.1rem;
+	border: 2px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	font-weight: 700;
+	line-height: 1.3;
+	text-align: center;
+	cursor: pointer;
+	transition:
+		background 0.15s,
+		border-color 0.15s;
+}
+.btn:hover {
+	border-color: var(--primary);
+}
+.btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.btn.primary {
+	border-color: var(--primary);
+	background: var(--primary);
+	color: #fff;
+	font-size: 1.15rem;
+}
+.btn.primary:hover:not(:disabled) {
+	border-color: var(--primary-dark);
+	background: var(--primary-dark);
+}
+.btn.quiet {
+	min-height: 2.8rem;
+	border-color: transparent;
+	background: transparent;
+	color: var(--primary);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.btn.block {
+	display: flex;
+	width: 100%;
+}
+
+:focus-visible {
+	outline: 3px solid #1a73e8;
+	outline-offset: 2px;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

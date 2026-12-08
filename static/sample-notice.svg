@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" fill="#1a1a1a">
+	<rect width="1200" height="1600" fill="#ffffff" />
+	<rect x="60" y="60" width="1080" height="1480" fill="none" stroke="#1a1a1a" stroke-width="3" />
+
+	<text x="600" y="150" font-size="52" font-weight="700" text-anchor="middle">수도요금 납부 안내문</text>
+	<text x="600" y="205" font-size="30" text-anchor="middle">(2026년 11월분)</text>
+	<line x1="100" y1="240" x2="1100" y2="240" stroke="#1a1a1a" stroke-width="2" />
+
+	<text x="100" y="300" font-size="28">수용가번호 : 12-3456-789</text>
+	<text x="100" y="345" font-size="28">성 명 : 김○○ 귀하</text>
+	<text x="100" y="390" font-size="28">주 소 : 한빛시 새봄로 12, 101동 202호</text>
+
+	<text font-size="27">
+		<tspan x="100" y="470">귀 수용가의 2026년 11월분 상하수도 요금을 아래와 같이 고지하오니</tspan>
+		<tspan x="100" y="512">납부기한 내에 납부하여 주시기 바랍니다.</tspan>
+	</text>
+
+	<g font-size="28">
+		<g fill="none" stroke="#1a1a1a" stroke-width="2">
+			<rect x="100" y="560" width="1000" height="420" />
+			<line x1="100" y1="620" x2="1100" y2="620" />
+			<line x1="100" y1="680" x2="1100" y2="680" />
+			<line x1="100" y1="740" x2="1100" y2="740" />
+			<line x1="100" y1="800" x2="1100" y2="800" />
+			<line x1="100" y1="860" x2="1100" y2="860" />
+			<line x1="100" y1="920" x2="1100" y2="920" />
+			<line x1="440" y1="560" x2="440" y2="980" />
+		</g>
+		<rect x="101" y="861" width="998" height="58" fill="#eeeeee" />
+		<line x1="440" y1="860" x2="440" y2="920" stroke="#1a1a1a" stroke-width="2" />
+		<text x="130" y="600">사용기간</text>
+		<text x="470" y="600">2026. 10. 15. ~ 2026. 11. 14.</text>
+		<text x="130" y="660">사용량</text>
+		<text x="470" y="660">18㎥</text>
+		<text x="130" y="720">상수도요금</text>
+		<text x="470" y="720">12,600원</text>
+		<text x="130" y="780">하수도요금</text>
+		<text x="470" y="780">8,100원</text>
+		<text x="130" y="840">물이용부담금</text>
+		<text x="470" y="840">3,060원</text>
+		<text x="130" y="900" font-weight="700">납부하실 금액</text>
+		<text x="470" y="900" font-weight="700">23,760원</text>
+		<text x="130" y="960" font-weight="700">납부기한</text>
+		<text x="470" y="960" font-weight="700">2026. 12. 31.</text>
+	</g>
+
+	<text x="100" y="1050" font-size="30" font-weight="700">■ 납부방법</text>
+	<text font-size="26">
+		<tspan x="120" y="1098">1. 금융기관 창구 또는 CD/ATM 기기에서 고지서로 납부</tspan>
+		<tspan x="120" y="1140">2. 가상계좌 이체 : 한빛은행 000-0000-000000 (예금주 : 한빛시 상수도사업소)</tspan>
+		<tspan x="120" y="1182">3. 자동이체를 신청하시면 익월분부터 요금의 1%를 감면받으실 수 있습니다.</tspan>
+	</text>
+
+	<text x="100" y="1260" font-size="30" font-weight="700">■ 유의사항</text>
+	<text font-size="26">
+		<tspan x="120" y="1308">납부기한 경과 시 체납요금에 대하여 3%의 가산금이 부과되며,</tspan>
+		<tspan x="120" y="1350">2개월 이상 체납 시 급수가 정지될 수 있습니다.</tspan>
+	</text>
+
+	<line x1="100" y1="1400" x2="1100" y2="1400" stroke="#1a1a1a" stroke-width="2" />
+	<text x="100" y="1450" font-size="27">문의 : 한빛시 상수도사업소 요금팀 ☎ 031-000-1234 (평일 09:00~18:00)</text>
+	<text x="1100" y="1505" font-size="20" text-anchor="end" fill="#666666">※ 쉬운안내 체험용으로 만든 가상의 안내문입니다.</text>
+</svg>

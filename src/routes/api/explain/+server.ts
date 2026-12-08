@@ -1,0 +1,80 @@
+import { json } from '@sveltejs/kit';
+import { chat, parseJson, LLMError } from '#lib/server/llm.ts';
+import { explainSystemPrompt, EXPLANATION_SCHEMA } from '#lib/server/prompts.ts';
+import { fail, failFrom, isMode } from '#lib/server/respond.ts';
+import type { Explanation } from '#lib/types.ts';
+import type { RequestHandler } from './$types';
+
+// 브라우저가 사진을 줄여서 보내므로 보통 1MB 이하입니다. 그보다 훨씬 큰 요청은 받지 않습니다.
+const MAX_IMAGE_CHARS = 6_000_000;
+const IMAGE_PREFIX = /^data:image\/(jpeg|png|webp);base64,/;
+
+/**
+ * 안내문 사진 한 장을 받아 정리 결과를 돌려줍니다.
+ * 사진은 AI에게 전달한 뒤 어디에도 저장하지 않습니다.
+ */
+export const POST: RequestHandler = async ({ request }) => {
+	const body = await request.json().catch(() => null);
+	const image = body?.image;
+	const mode = body?.mode;
+
+	if (typeof image !== 'string' || !IMAGE_PREFIX.test(image) || !isMode(mode)) {
+		return fail('bad_image', 400);
+	}
+	if (image.length > MAX_IMAGE_CHARS) {
+		return fail('bad_image', 413);
+	}
+
+	try {
+		const answer = await chat(
+			[
+				{ role: 'system', content: explainSystemPrompt(mode) },
+				{
+					role: 'user',
+					content: [
+						{ type: 'image_url', image_url: { url: image } },
+						{ type: 'text', text: '이 안내문을 읽고 정리해 주세요.' }
+					]
+				}
+			],
+			{ jsonSchema: { name: 'notice_explanation', schema: EXPLANATION_SCHEMA } }
+		);
+		return json({ result: normalize(parseJson(answer)) });
+	} catch (cause) {
+		return failFrom(cause);
+	}
+};
+
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+/** 항목 두 개짜리 목록을 읽되, 둘 다 빈 줄은 버립니다. */
+function pairs<A extends string, B extends string>(value: unknown, first: A, second: B) {
+	if (!Array.isArray(value)) return [];
+	return value
+		.map((item) => ({ [first]: text(item?.[first]), [second]: text(item?.[second]) }) as Record<A | B, string>)
+		.filter((item) => item[first] || item[second]);
+}
+
+/** AI 답변에 빠진 항목이 있어도 화면이 깨지지 않도록 모양을 맞춥니다. */
+function normalize(data: any): Explanation {
+	if (!data || typeof data !== 'object') {
+		throw new LLMError('failed', 'LLM 답변에 정리 결과가 없습니다.', 502);
+	}
+	const result: Explanation = {
+		readable: data.readable !== false,
+		problem: text(data.problem),
+		title: text(data.title),
+		summary: text(data.summary),
+		todos: pairs(data.todos, 'what', 'when').filter((todo) => todo.what),
+		facts: pairs(data.facts, 'label', 'value').filter((fact) => fact.value),
+		consequence: text(data.consequence),
+		glossary: pairs(data.glossary, 'term', 'meaning').filter((entry) => entry.term && entry.meaning),
+		contact: text(data.contact),
+		caution: text(data.caution),
+		source_text: text(data.source_text)
+	};
+	if (result.readable && !result.title && !result.summary) {
+		throw new LLMError('failed', 'LLM 답변에 제목과 요약이 모두 비어 있습니다.', 502);
+	}
+	return result;
+}
