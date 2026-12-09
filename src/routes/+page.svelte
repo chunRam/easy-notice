@@ -264,6 +264,10 @@
 	/** 메신저로 보낼 짧은 글을 만듭니다. */
 	function shareText(data: Explanation): string {
 		const lines = [`[쉬운안내] ${data.title}`];
+		// 사기 의심 같은 주의는 확인해 줄 가족이 가장 먼저 봐야 합니다.
+		if (data.caution) lines.push('', `⚠ ${t.caution}: ${data.caution}`);
+		// 할 일이 없는 안내문은 제목만으로 내용을 알 수 없어 요약을 넣습니다.
+		if (data.todos.length === 0 && data.summary) lines.push('', data.summary);
 		if (data.todos.length > 0) {
 			lines.push('', t.todo);
 			data.todos.forEach((todo, index) => {
@@ -280,17 +284,23 @@
 		if (!result) return;
 		const text = shareText(result);
 		shareStatus = null;
-		try {
-			if (navigator.share) {
+		if (navigator.share) {
+			try {
 				// 휴대폰에서는 카카오톡, 문자 등을 고르는 창이 열립니다.
 				await navigator.share({ text });
-			} else {
-				await navigator.clipboard.writeText(text);
-				shareStatus = 'copied';
+				return;
+			} catch (cause) {
+				// 공유 창을 그냥 닫았거나(AbortError), 창이 이미 떠 있는데 한 번 더 누른 것(InvalidStateError)은 실패가 아닙니다.
+				const name = cause instanceof DOMException ? cause.name : '';
+				if (name === 'AbortError' || name === 'InvalidStateError') return;
+				// 공유 창을 열지 못하는 브라우저에서는 아래에서 대신 복사합니다.
 			}
-		} catch (cause) {
-			// 공유 창을 그냥 닫은 것은 실패가 아닙니다.
-			if (!(cause instanceof DOMException && cause.name === 'AbortError')) shareStatus = 'failed';
+		}
+		try {
+			await navigator.clipboard.writeText(text);
+			shareStatus = 'copied';
+		} catch {
+			shareStatus = 'failed';
 		}
 	}
 

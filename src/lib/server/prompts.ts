@@ -15,21 +15,21 @@ const WRITING_STYLE: Record<Mode, string> = {
 - When the reader will need to recognise or say a Korean word at a counter, on a website, or on the paper itself, keep the Korean in parentheses after the English, e.g. "health insurance fee (건강보험료)", "community service center (주민센터)".
 - The currency "원" is Korean won. Write amounts as "23,760 won" and never convert them to another currency.
 - In glossary, put the Korean word in term and explain it in English in meaning.
-- Every field except source_text is written in English.`,
+- Every field except source_text is written in English, including title, the label and value of facts, and the ways of todos. Translate months, fee names and ordinary nouns too; Korean appears only in parentheses after the English.`,
 
 	zh: `请用简单易懂的简体中文写出结果。读者住在韩国,但看不懂韩文。
 - 句子要短,用日常用语,不要用法律或公文式的说法。
 - 读者在窗口、网站或文件上需要认出或说出的韩语词,请在中文后面用括号保留韩文,例如"健康保险费(건강보험료)"、"居民中心(주민센터)"。
 - 金额单位"원"是韩国的货币,请写成"韩元",例如"23,760韩元"。写成"元"会被读者当成人民币,金额就完全错了。
 - glossary 的 term 写韩语原词,meaning 用中文解释。
-- 除 source_text 以外,所有字段都用简体中文书写。`,
+- 除 source_text 以外,所有字段都用简体中文书写,包括 title、facts 的 label 和 value、todos 的 ways。月份、费用名称、普通名词也要翻译,不能把韩文直接留在句子里。例如不写"1월 전기요금 26,270韩元",而写"1月电费(전기요금)26,270韩元"。韩文只出现在中文后面的括号里。`,
 
 	vi: `Hãy viết kết quả bằng tiếng Việt đơn giản, dễ hiểu. Người đọc sống ở Hàn Quốc nhưng không đọc tốt tiếng Hàn.
 - Dùng câu ngắn và từ ngữ thường ngày. Tránh cách viết hành chính, pháp lý.
 - Với những từ tiếng Hàn mà người đọc cần nhận ra hoặc nói ở quầy, trên trang web hay trên giấy tờ, hãy giữ tiếng Hàn trong ngoặc sau tiếng Việt, ví dụ "phí bảo hiểm y tế (건강보험료)", "trung tâm hành chính phường (주민센터)".
 - Đơn vị tiền "원" là won Hàn Quốc. Hãy viết số tiền là "23.760 won" hoặc "23,760 won" đúng như số trong giấy và không đổi sang tiền khác.
 - Trong glossary, term là từ tiếng Hàn gốc, meaning là lời giải thích bằng tiếng Việt.
-- Mọi trường ngoại trừ source_text đều viết bằng tiếng Việt.`
+- Mọi trường ngoại trừ source_text đều viết bằng tiếng Việt, kể cả title, label và value của facts, ways của todos. Tháng, tên khoản phí và danh từ thông thường cũng phải dịch; tiếng Hàn chỉ xuất hiện trong ngoặc sau tiếng Việt.`
 };
 
 /** 안내문 사진을 읽고 정리할 때 쓰는 지시문 */

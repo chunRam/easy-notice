@@ -57,7 +57,8 @@ function verifiedContact(contact: string, sourceText: string): string {
 
 	const phones = contact.match(/\d{2,4}-\d{3,4}-\d{4}|1\d{3}-\d{4}/g) ?? [];
 	const lines = sourceText.split('\n').filter((line) => phones.some((phone) => line.includes(phone)));
-	if (lines.length === 0) return contact;
+	// 원문이 줄바꿈 없이 길게 이어진 문서에서는 '줄'이 문단 전체일 수 있습니다. 그런 줄은 문의처로 쓸 수 없습니다.
+	if (lines.length === 0 || lines.some((line) => line.length > 80)) return contact;
 	return lines.map((line) => line.replace(/^\s*(문의처?|연락처)\s*[:：]\s*/, '').replace(/[☎☏]\s*/g, '').trim()).join('\n');
 }
 
@@ -154,6 +155,41 @@ function writtenIn(mode: Mode, sample: string): boolean {
 }
 
 /**
+ * 외국어 결과의 주요 문장에 번역되지 않은 한국어가 섞여 있지 않은지 봅니다.
+ * (시험에서 "1월 전기요금 26,270韩元"처럼 한국어 낱말이 그대로 남거나, 정리 전체가 한국어로 온 일이 있었습니다.)
+ * 괄호 안의 한국어 이름은 일부러 남긴 것이므로 세지 않고, 괄호 밖 한글이 고른 언어 글자의 절반을 넘으면 안 된 것으로 봅니다.
+ */
+export function fullyTranslated(mode: Mode, result: Explanation): boolean {
+	if (mode === 'easy-ko') return true;
+	const fields = [result.title, result.summary, result.consequence, ...result.todos.map((todo) => todo.what)];
+	return fields.every((field) => {
+		const body = field.replace(/[(（][^)）]*[)）]/g, '');
+		const hangul = (body.match(/[가-힣]/g) ?? []).length;
+		const target = (body.match(mode === 'zh' ? /[\u4e00-\u9fff]/g : /[A-Za-zÀ-ỹ]/g) ?? []).length;
+		return hangul * 2 <= target;
+	});
+}
+
+/**
+ * 중국어 결과의 기한과 값에 "2021년 02월 15일", "26,270원"처럼 숫자 뒤 한글 단위가 남았으면 한자로 바꿉니다.
+ * 숫자는 그대로 두고 단위 글자만 바꾸므로 뜻이 달라지지 않습니다. (원 → 韩元: "元"은 인민폐로 읽힙니다.)
+ */
+export function localizeUnits(mode: Mode, result: Explanation): Explanation {
+	if (mode !== 'zh') return result;
+	const fix = (value: string) =>
+		value
+			.replace(/(\d)\s*년/g, '$1年')
+			.replace(/(\d)\s*월/g, '$1月')
+			.replace(/(\d)\s*일(?![가-힣])/g, '$1日')
+			.replace(/(\d)\s*원(?![가-힣])/g, '$1韩元');
+	return {
+		...result,
+		todos: result.todos.map((todo) => ({ ...todo, when: fix(todo.when) })),
+		facts: result.facts.map((fact) => ({ ...fact, value: fix(fact.value) }))
+	};
+}
+
+/**
  * 다른 언어로 다시 쓴 답을 다듬습니다. 언어만 바뀌고 내용은 그대로여야 하므로,
  * 바뀌면 안 되는 값(원문, 달력 날짜)은 AI의 답 대신 처음 결과에서 가져옵니다.
  */
@@ -185,13 +221,15 @@ export function normalizeRewrite(data: any, prior: Explanation, mode: Mode): Exp
 		// 처음 결과에서 비어 있던 칸은 다시 쓴 결과에서도 비워 둡니다.
 		consequence: prior.consequence ? text(data.consequence) : '',
 		glossary: pairs(data.glossary, 'term', 'meaning').filter((entry) => entry.term && entry.meaning),
-		// 외국어로 옮긴 문의처에 한글 이름이 빠졌다면, 원문에서 같은 전화번호가 적힌 줄을 대신 보여 줍니다.
+		// 외국어로 옮긴 문의처에 한글 이름이 빠졌다면, 처음 결과의 문의처(한글 이름)나 원문에서 같은 전화번호가 적힌 줄을 대신 보여 줍니다.
 		// 번역된 이름만으로는 그 기관을 찾을 수 없기 때문입니다.
 		contact: !prior.contact
 			? ''
 			: /[가-힣]/.test(contact)
 				? verifiedContact(contact, prior.source_text)
-				: verifiedContact(`원문 ${contact}`, prior.source_text).replace(/^원문 /, ''),
+				: /[가-힣]/.test(prior.contact)
+					? prior.contact
+					: verifiedContact(`원문 ${contact}`, prior.source_text).replace(/^원문 /, ''),
 		caution: prior.caution ? text(data.caution) : '',
 		source_text: prior.source_text
 	};
@@ -203,5 +241,5 @@ export function normalizeRewrite(data: any, prior: Explanation, mode: Mode): Exp
 	if (!writtenIn(mode, sample)) {
 		throw new LLMError('failed', `LLM이 고른 언어(${mode})가 아닌 말로 답했습니다.`, 502);
 	}
-	return result;
+	return localizeUnits(mode, result);
 }
