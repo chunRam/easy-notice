@@ -2,11 +2,12 @@ import { json } from '@sveltejs/kit';
 import { chat, parseJson, LLMError } from '#lib/server/llm.ts';
 import { explainSystemPrompt, EXPLANATION_SCHEMA } from '#lib/server/prompts.ts';
 import { fail, failFrom, isMode } from '#lib/server/respond.ts';
-import type { Explanation } from '#lib/types.ts';
+import type { Explanation, Todo } from '#lib/types.ts';
 import type { RequestHandler } from './$types';
 
 // 브라우저가 사진을 줄여서 보내므로 보통 1MB 이하입니다. 그보다 훨씬 큰 요청은 받지 않습니다.
-const MAX_IMAGE_CHARS = 6_000_000;
+// 배포 환경(Vercel)이 받는 요청 크기 한도 4.5MB보다 작게 잡습니다.
+const MAX_IMAGE_CHARS = 4_000_000;
 const IMAGE_PREFIX = /^data:image\/(jpeg|png|webp);base64,/;
 
 /**
@@ -55,6 +56,25 @@ function pairs<A extends string, B extends string>(value: unknown, first: A, sec
 		.filter((item) => item[first] || item[second]);
 }
 
+/** 해야 할 일 목록을 읽습니다. 날짜는 YYYY-MM-DD 모양일 때만 남깁니다. */
+function todos(value: unknown): Todo[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.map((item) => {
+			const date = text(item?.date);
+			return {
+				what: text(item?.what),
+				ways: Array.isArray(item?.ways) ? item.ways.map(text).filter(Boolean) : [],
+				// 화면이 "언제까지"라는 머리말을 붙이므로, AI가 덧붙인 "까지"나 "By"는 뗍니다.
+				when: text(item?.when)
+					.replace(/\s*까지\.?$/, '')
+					.replace(/^by\s+/i, ''),
+				date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''
+			};
+		})
+		.filter((todo) => todo.what);
+}
+
 /** AI 답변에 빠진 항목이 있어도 화면이 깨지지 않도록 모양을 맞춥니다. */
 function normalize(data: any): Explanation {
 	if (!data || typeof data !== 'object') {
@@ -65,7 +85,7 @@ function normalize(data: any): Explanation {
 		problem: text(data.problem),
 		title: text(data.title),
 		summary: text(data.summary),
-		todos: pairs(data.todos, 'what', 'when').filter((todo) => todo.what),
+		todos: todos(data.todos),
 		facts: pairs(data.facts, 'label', 'value').filter((fact) => fact.value),
 		consequence: text(data.consequence),
 		glossary: pairs(data.glossary, 'term', 'meaning').filter((entry) => entry.term && entry.meaning),

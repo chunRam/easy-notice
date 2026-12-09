@@ -1,6 +1,16 @@
 <script lang="ts">
 	// 버튼 옆에 붙는 작은 그림들. 글자를 읽기 어려운 사람도 그림으로 알아볼 수 있게 합니다.
-	type Name = 'camera' | 'photo' | 'speaker' | 'stop' | 'text' | 'send' | 'alert' | 'check';
+	type Name =
+		| 'camera'
+		| 'photo'
+		| 'speaker'
+		| 'stop'
+		| 'text'
+		| 'send'
+		| 'alert'
+		| 'check'
+		| 'calendar'
+		| 'share';
 
 	let { name }: { name: Name } = $props();
 
@@ -13,7 +23,9 @@
 		text: 'M4 18 9 6l5 12M5.7 14h6.6M15.5 18l3-7 3 7M16.4 16h4.2',
 		send: 'M4 12h14m-6-6 6 6-6 6',
 		alert: 'M12 4 2.5 20h19L12 4Zm0 6v5m0 2.5h.01',
-		check: 'm5 12.5 4.5 4.5L19 7.5'
+		check: 'm5 12.5 4.5 4.5L19 7.5',
+		calendar: 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm-1 5h16M8 4v4m8-4v4',
+		share: 'M12 15V4m0 0L8 8m4-4 4 4M5 12v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6'
 	};
 </script>
 

@@ -1,10 +1,19 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import Icon from '#lib/Icon.svelte';
+	import NoticeLibrary from '#lib/NoticeLibrary.svelte';
+	import {
+		confirmedDate,
+		downloadIcs,
+		formatDate,
+		googleCalendarUrl,
+		isPast,
+		type CalendarEvent
+	} from '#lib/calendar.ts';
 	import { MODES, STRINGS } from '#lib/i18n.ts';
 	import { toJpegDataUrl } from '#lib/image.ts';
 	import { hasVoice, speak, speechSupported, stopSpeaking } from '#lib/speech.ts';
-	import type { ErrorCode, Explanation, Mode, QA } from '#lib/types.ts';
+	import type { ErrorCode, Explanation, Mode, QA, Todo } from '#lib/types.ts';
 
 	// ── 화면 상태 ─────────────────────────────────────────────
 	let mode = $state<Mode>('easy-ko');
@@ -24,7 +33,12 @@
 	let askError = $state<ErrorCode | null>(null);
 	let answers = $state<QA[]>([]);
 
+	let shareStatus = $state<'copied' | 'failed' | null>(null);
+
 	let resultHeading = $state<HTMLElement>();
+
+	/** "꼭 확인할 내용"에서 먼저 보여주는 개수. 나머지는 "더 보기"를 눌러야 보입니다. */
+	const KEY_FACTS = 5;
 
 	const t = $derived(STRINGS[mode]);
 	const modeInfo = $derived(MODES.find((item) => item.id === mode) ?? MODES[0]);
@@ -91,6 +105,7 @@
 			answers = [];
 			question = '';
 			askError = null;
+			shareStatus = null;
 			view = 'result';
 			await tick();
 			window.scrollTo({ top: 0 });
@@ -148,6 +163,7 @@
 			lines.push(t.todo);
 			data.todos.forEach((todo, index) => {
 				lines.push(`${index + 1}. ${todo.what}${todo.when ? ` ${t.deadline}: ${todo.when}` : ''}`);
+				if (todo.ways.length > 0) lines.push(t.waysHint, ...todo.ways);
 			});
 		}
 		if (data.facts.length > 0) {
@@ -158,6 +174,53 @@
 		if (data.contact) lines.push(t.contact, data.contact);
 		if (data.caution) lines.push(t.caution, data.caution);
 		return lines;
+	}
+
+	// ── 달력에 넣기 ───────────────────────────────────────────
+	/** 달력 버튼을 보여줄 날짜. 원문에서 확인되지 않는 날짜면 null입니다. */
+	function calendarDate(todo: Todo): string | null {
+		return result ? confirmedDate(todo.date, result.source_text) : null;
+	}
+
+	function calendarEvent(todo: Todo, date: string): CalendarEvent {
+		const details = [todo.what, todo.ways.join('\n'), result?.contact, t.shareNote];
+		// 달력에는 제목이 짧게 보이므로 첫 문장만 제목으로 쓰고, 전체 내용은 설명에 넣습니다.
+		const firstSentence = /^.*?[.!?。](?=\s|$)/.exec(todo.what)?.[0] ?? todo.what;
+		return { title: firstSentence, details: details.filter(Boolean).join('\n\n'), date };
+	}
+
+	// ── 가족에게 보내기 ───────────────────────────────────────
+	/** 메신저로 보낼 짧은 글을 만듭니다. */
+	function shareText(data: Explanation): string {
+		const lines = [`[쉬운안내] ${data.title}`];
+		if (data.todos.length > 0) {
+			lines.push('', t.todo);
+			data.todos.forEach((todo, index) => {
+				lines.push(`${index + 1}. ${todo.what}${todo.when ? ` (${t.deadline}: ${todo.when})` : ''}`);
+			});
+		}
+		if (data.consequence) lines.push('', `${t.consequence} ${data.consequence}`);
+		if (data.contact) lines.push('', `${t.contact}: ${data.contact}`);
+		lines.push('', `※ ${t.shareNote}`);
+		return lines.join('\n');
+	}
+
+	async function share() {
+		if (!result) return;
+		const text = shareText(result);
+		shareStatus = null;
+		try {
+			if (navigator.share) {
+				// 휴대폰에서는 카카오톡, 문자 등을 고르는 창이 열립니다.
+				await navigator.share({ text });
+			} else {
+				await navigator.clipboard.writeText(text);
+				shareStatus = 'copied';
+			}
+		} catch (cause) {
+			// 공유 창을 그냥 닫은 것은 실패가 아닙니다.
+			if (!(cause instanceof DOMException && cause.name === 'AbortError')) shareStatus = 'failed';
+		}
 	}
 
 	// ── 더 물어보기 ───────────────────────────────────────────
@@ -303,17 +366,34 @@
 					<p>{result.problem}</p>
 				</section>
 			{:else}
-				{#if canSpeak}
-					<button class="btn listen block" type="button" aria-pressed={speaking} onclick={toggleSpeech}>
-						<Icon name={speaking ? 'stop' : 'speaker'} />
-						<span>{speaking ? t.stop : t.listen}</span>
-					</button>
-					{#if voiceMissing}
-						<p class="notice warn" role="alert">
-							<Icon name="alert" />
-							<span>{t.noVoice}</span>
-						</p>
+				<div class="actions">
+					{#if canSpeak}
+						<button class="btn listen" type="button" aria-pressed={speaking} onclick={toggleSpeech}>
+							<Icon name={speaking ? 'stop' : 'speaker'} />
+							<span>{speaking ? t.stop : t.listen}</span>
+						</button>
 					{/if}
+					<button class="btn listen" type="button" onclick={share}>
+						<Icon name="share" />
+						<span>{t.share}</span>
+					</button>
+				</div>
+				{#if voiceMissing}
+					<p class="notice warn" role="alert">
+						<Icon name="alert" />
+						<span>{t.noVoice}</span>
+					</p>
+				{/if}
+				{#if shareStatus === 'copied'}
+					<p class="notice ok" role="status">
+						<Icon name="check" />
+						<span>{t.shareCopied}</span>
+					</p>
+				{:else if shareStatus === 'failed'}
+					<p class="notice danger" role="alert">
+						<Icon name="alert" />
+						<span>{t.shareFailed}</span>
+					</p>
 				{/if}
 
 				{#if result.caution}
@@ -336,10 +416,41 @@
 							{#each result.todos as todo, index (index)}
 								<li>
 									<span class="num" aria-hidden="true">{index + 1}</span>
-									<div>
+									<div class="todo-body">
 										<p class="todo-what">{todo.what}</p>
+										{#if todo.ways.length > 0}
+											<div class="ways">
+												<p class="muted">{t.waysHint}</p>
+												<ul>
+													{#each todo.ways as way, wayIndex (wayIndex)}
+														<li>{way}</li>
+													{/each}
+												</ul>
+											</div>
+										{/if}
 										{#if todo.when}
 											<p class="when"><span>{t.deadline}</span> {todo.when}</p>
+										{/if}
+										{#if calendarDate(todo)}
+											{@const date = calendarDate(todo) ?? ''}
+											{#if isPast(date)}
+												<p class="past">{t.pastDate}</p>
+											{:else}
+												{@const event = calendarEvent(todo, date)}
+												<details class="calendar">
+													<summary><Icon name="calendar" /><span>{t.addToCalendar}</span></summary>
+													<p class="calendar-date">{formatDate(date, modeInfo.htmlLang)}</p>
+													<p class="muted">{t.calendarCheck}</p>
+													<div class="calendar-choices">
+														<a class="btn" href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer">
+															{t.googleCalendar}
+														</a>
+														<button class="btn" type="button" onclick={() => downloadIcs(event, 'easy-notice.ics')}>
+															{t.calendarFile}
+														</button>
+													</div>
+												</details>
+											{/if}
 										{/if}
 									</div>
 								</li>
@@ -354,13 +465,26 @@
 					<section class="card" aria-labelledby="h-facts">
 						<h2 id="h-facts">{t.facts}</h2>
 						<dl class="facts">
-							{#each result.facts as fact, index (index)}
+							{#each result.facts.slice(0, KEY_FACTS) as fact, index (index)}
 								<div>
 									<dt>{fact.label}</dt>
 									<dd>{fact.value}</dd>
 								</div>
 							{/each}
 						</dl>
+						{#if result.facts.length > KEY_FACTS}
+							<details class="more-facts">
+								<summary>{t.moreFacts}</summary>
+								<dl class="facts">
+									{#each result.facts.slice(KEY_FACTS) as fact, index (index)}
+										<div>
+											<dt>{fact.label}</dt>
+											<dd>{fact.value}</dd>
+										</div>
+									{/each}
+								</dl>
+							</details>
+						{/if}
 					</section>
 				{/if}
 
@@ -456,6 +580,7 @@
 
 			<button class="btn block" type="button" onclick={startOver}>{t.another}</button>
 		{/if}
+		<NoticeLibrary result={view === 'result' ? result : null} {mode} />
 	</main>
 
 	<footer>
@@ -695,10 +820,19 @@
 	}
 
 	/* ── 결과 ── */
+	.actions {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+		gap: 0.6rem;
+	}
 	.listen {
 		border-color: var(--primary);
 		color: var(--primary-dark);
 		font-size: 1.1rem;
+	}
+	.notice.ok {
+		background: var(--primary-soft);
+		color: var(--primary-dark);
 	}
 	.listen[aria-pressed='true'] {
 		background: var(--primary-soft);
@@ -726,7 +860,7 @@
 		flex-direction: column;
 		gap: 0.9rem;
 	}
-	.todos li {
+	.todos > li {
 		display: flex;
 		gap: 0.7rem;
 	}
@@ -748,6 +882,92 @@
 	}
 	.when span {
 		font-weight: 600;
+	}
+	.todo-body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+	.todo-body .when {
+		margin-top: 0;
+	}
+	.ways {
+		align-self: stretch;
+		padding: 0.6rem 0.8rem;
+		border-radius: 12px;
+		background: var(--bg);
+	}
+	.ways p {
+		font-size: 0.9rem;
+	}
+	.ways ul {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		margin-top: 0.3rem;
+		padding-left: 1.2rem;
+		list-style: disc;
+	}
+	.past {
+		color: var(--danger-ink);
+		font-size: 0.95rem;
+		font-weight: 600;
+	}
+	.calendar {
+		align-self: stretch;
+	}
+	.calendar summary {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 2.8rem;
+		padding: 0.3rem 0.9rem;
+		border: 1.5px solid var(--primary);
+		border-radius: 999px;
+		color: var(--primary-dark);
+		font-weight: 700;
+		list-style: none;
+		cursor: pointer;
+	}
+	.calendar summary::-webkit-details-marker {
+		display: none;
+	}
+	.calendar[open] summary {
+		background: var(--primary-soft);
+	}
+	.calendar-date {
+		margin-top: 0.6rem;
+		font-size: 1.1rem;
+		font-weight: 800;
+	}
+	.calendar .muted {
+		font-size: 0.9rem;
+	}
+	.calendar-choices {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+		gap: 0.5rem;
+		margin-top: 0.6rem;
+	}
+	.calendar-choices .btn {
+		color: inherit;
+		font-size: 1rem;
+		text-decoration: none;
+	}
+	.more-facts {
+		padding-top: 0.6rem;
+		border-top: 1px solid var(--line);
+	}
+	.more-facts summary {
+		color: var(--primary);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.more-facts[open] summary {
+		margin-bottom: 0.6rem;
 	}
 
 	.facts,

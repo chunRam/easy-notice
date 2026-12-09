@@ -8,6 +8,8 @@ node_modules
 .cloudflare
 /.svelte-kit
 /build
+/.firebase
+/firebase-debug*.log
 
 # OS
 .DS_Store

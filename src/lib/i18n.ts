@@ -27,7 +27,21 @@ export interface Strings {
 	todo: string;
 	noTodo: string;
 	deadline: string;
+	/** 여러 방법 중 하나만 고르면 된다는 안내 */
+	waysHint: string;
+	addToCalendar: string;
+	/** 달력에 넣기 전에 날짜를 확인하라는 안내 */
+	calendarCheck: string;
+	googleCalendar: string;
+	calendarFile: string;
+	pastDate: string;
 	facts: string;
+	moreFacts: string;
+	share: string;
+	shareCopied: string;
+	shareFailed: string;
+	/** 보내는 글 끝에 붙는 주의 문구 */
+	shareNote: string;
 	consequence: string;
 	glossary: string;
 	contact: string;
@@ -42,6 +56,19 @@ export interface Strings {
 	another: string;
 	textSize: string;
 	privacy: string;
+	library: {
+		heading: string;
+		signIn: string;
+		signOut: string;
+		save: string;
+		signInAndSave: string;
+		saved: string;
+		empty: string;
+		loading: string;
+		remove: string;
+		confirmRemove: string;
+		retry: string;
+	};
 	disclaimer: string;
 	unreadable: string;
 	errors: Record<ErrorCode, string>;
@@ -67,7 +94,18 @@ export const STRINGS: Record<Mode, Strings> = {
 		todo: '해야 할 일',
 		noTodo: '따로 해야 할 일은 없어요.',
 		deadline: '언제까지',
+		waysHint: '아래 방법 가운데 편한 것 하나만 하면 돼요.',
+		addToCalendar: '달력에 넣기',
+		calendarCheck: '날짜가 맞는지 안내문과 비교해 보고 넣어 주세요.',
+		googleCalendar: '구글 캘린더에 넣기',
+		calendarFile: '달력 파일 받기',
+		pastDate: '이미 지난 날짜예요. 물어볼 곳에 확인해 보세요.',
 		facts: '꼭 확인할 내용',
+		moreFacts: '나머지 내용 더 보기',
+		share: '가족에게 보내기',
+		shareCopied: '내용을 복사했어요. 카카오톡이나 문자에 붙여 넣어 보내세요.',
+		shareFailed: '보내지 못했어요. 다시 눌러 주세요.',
+		shareNote: 'AI가 정리한 내용이에요. 중요한 내용은 물어볼 곳에 꼭 확인하세요.',
 		consequence: '하지 않으면 어떻게 되나요?',
 		glossary: '어려운 말 풀이',
 		contact: '물어볼 곳',
@@ -82,6 +120,13 @@ export const STRINGS: Record<Mode, Strings> = {
 		another: '다른 안내문 보기',
 		textSize: '글씨 크게',
 		privacy: '올린 사진은 저장하지 않아요.',
+		library: {
+			heading: '내 안내문', signIn: 'Google로 로그인', signOut: '로그아웃',
+			save: '내 안내문에 요약 저장', signInAndSave: 'Google로 로그인하고 요약 저장',
+			saved: '요약을 저장했어요', empty: '아직 저장한 안내문이 없어요.',
+			loading: '불러오는 중…', remove: '삭제', confirmRemove: '이 요약을 삭제할까요?',
+			retry: '다시 불러오기'
+		},
 		disclaimer: 'AI가 틀릴 수 있어요. 돈이나 날짜처럼 중요한 내용은 물어볼 곳에 꼭 확인하세요.',
 		unreadable: '안내문을 읽지 못했어요',
 		errors: {
@@ -110,7 +155,18 @@ export const STRINGS: Record<Mode, Strings> = {
 		todo: 'What you need to do',
 		noTodo: 'There is nothing you need to do.',
 		deadline: 'By',
+		waysHint: 'Choose just one of these ways.',
+		addToCalendar: 'Add to calendar',
+		calendarCheck: 'Check that the date matches your notice before adding it.',
+		googleCalendar: 'Add to Google Calendar',
+		calendarFile: 'Download calendar file',
+		pastDate: 'This date has already passed. Please check with the contact listed.',
 		facts: 'Key details',
+		moreFacts: 'Show more details',
+		share: 'Send to someone',
+		shareCopied: 'Copied. Paste it into a message to send it.',
+		shareFailed: 'Could not send. Please try again.',
+		shareNote: 'This summary was written by AI. Confirm important details with the contact listed.',
 		consequence: 'What happens if you do nothing?',
 		glossary: 'Korean words explained',
 		contact: 'Where to ask',
@@ -125,6 +181,13 @@ export const STRINGS: Record<Mode, Strings> = {
 		another: 'Read another notice',
 		textSize: 'Larger text',
 		privacy: 'Your photo is not stored.',
+		library: {
+			heading: 'My notices', signIn: 'Sign in with Google', signOut: 'Sign out',
+			save: 'Save summary to my notices', signInAndSave: 'Sign in with Google and save summary',
+			saved: 'Summary saved', empty: 'You have no saved notices yet.',
+			loading: 'Loading…', remove: 'Delete', confirmRemove: 'Delete this summary?',
+			retry: 'Try again'
+		},
 		disclaimer: 'AI can make mistakes. Confirm important details such as money and dates with the contact listed.',
 		unreadable: 'We could not read this notice',
 		errors: {
@@ -153,7 +216,18 @@ export const STRINGS: Record<Mode, Strings> = {
 		todo: '需要做的事',
 		noTodo: '没有需要您办理的事项。',
 		deadline: '期限',
+		waysHint: '以下方法任选一种即可。',
+		addToCalendar: '添加到日历',
+		calendarCheck: '添加前请对照通知单确认日期是否正确。',
+		googleCalendar: '添加到 Google 日历',
+		calendarFile: '下载日历文件',
+		pastDate: '这个日期已经过了,请向咨询处确认。',
 		facts: '重要信息',
+		moreFacts: '查看其余信息',
+		share: '发送给家人',
+		shareCopied: '内容已复制,请粘贴到聊天或短信中发送。',
+		shareFailed: '发送失败,请再试一次。',
+		shareNote: '以上内容由 AI 整理。重要内容请务必向咨询处确认。',
 		consequence: '不办理会怎样?',
 		glossary: '韩语词语解释',
 		contact: '咨询方式',
@@ -168,6 +242,13 @@ export const STRINGS: Record<Mode, Strings> = {
 		another: '查看其他通知单',
 		textSize: '放大文字',
 		privacy: '上传的照片不会被保存。',
+		library: {
+			heading: '我的通知单', signIn: '使用 Google 登录', signOut: '退出登录',
+			save: '将摘要保存到我的通知单', signInAndSave: '使用 Google 登录并保存摘要',
+			saved: '摘要已保存', empty: '您还没有保存通知单。',
+			loading: '正在加载…', remove: '删除', confirmRemove: '要删除这份摘要吗？',
+			retry: '重试'
+		},
 		disclaimer: 'AI 可能出错。金额、日期等重要内容,请务必向咨询处确认。',
 		unreadable: '无法读取这份通知单',
 		errors: {
@@ -196,7 +277,18 @@ export const STRINGS: Record<Mode, Strings> = {
 		todo: 'Việc bạn cần làm',
 		noTodo: 'Bạn không cần làm gì thêm.',
 		deadline: 'Hạn',
+		waysHint: 'Chỉ cần chọn một trong các cách dưới đây.',
+		addToCalendar: 'Thêm vào lịch',
+		calendarCheck: 'Hãy so với thông báo để chắc chắn ngày đúng trước khi thêm.',
+		googleCalendar: 'Thêm vào Google Calendar',
+		calendarFile: 'Tải tệp lịch',
+		pastDate: 'Ngày này đã qua. Hãy hỏi lại nơi liên hệ.',
 		facts: 'Thông tin quan trọng',
+		moreFacts: 'Xem thêm thông tin',
+		share: 'Gửi cho người thân',
+		shareCopied: 'Đã sao chép. Hãy dán vào tin nhắn để gửi.',
+		shareFailed: 'Không gửi được. Vui lòng thử lại.',
+		shareNote: 'Nội dung này do AI tóm tắt. Hãy xác nhận thông tin quan trọng với nơi liên hệ.',
 		consequence: 'Nếu không làm thì sao?',
 		glossary: 'Giải thích từ tiếng Hàn',
 		contact: 'Nơi liên hệ',
@@ -211,6 +303,13 @@ export const STRINGS: Record<Mode, Strings> = {
 		another: 'Xem thông báo khác',
 		textSize: 'Chữ to hơn',
 		privacy: 'Ảnh bạn tải lên không được lưu lại.',
+		library: {
+			heading: 'Thông báo của tôi', signIn: 'Đăng nhập bằng Google', signOut: 'Đăng xuất',
+			save: 'Lưu bản tóm tắt', signInAndSave: 'Đăng nhập bằng Google và lưu bản tóm tắt',
+			saved: 'Đã lưu bản tóm tắt', empty: 'Bạn chưa lưu thông báo nào.',
+			loading: 'Đang tải…', remove: 'Xóa', confirmRemove: 'Xóa bản tóm tắt này?',
+			retry: 'Thử lại'
+		},
 		disclaimer: 'AI có thể sai. Hãy xác nhận những thông tin quan trọng như số tiền và ngày tháng với nơi liên hệ.',
 		unreadable: 'Không đọc được thông báo này',
 		errors: {
