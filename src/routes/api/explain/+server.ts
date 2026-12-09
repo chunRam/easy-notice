@@ -75,6 +75,22 @@ function todos(value: unknown): Todo[] {
 		.filter((todo) => todo.what);
 }
 
+/**
+ * 문의처에 적힌 한글 낱말이 모두 원문에 있는지 확인합니다.
+ * AI가 기관 이름을 원문과 다르게 적었다면(예: 상수도사업소 → 상하수도사업소),
+ * 같은 전화번호가 적힌 원문 줄을 그대로 가져와 바꿉니다.
+ */
+function verifiedContact(contact: string, sourceText: string): string {
+	const squeezed = sourceText.replace(/\s+/g, '');
+	const words = contact.match(/[가-힣]+/g) ?? [];
+	if (words.every((word) => squeezed.includes(word))) return contact;
+
+	const phones = contact.match(/\d{2,4}-\d{3,4}-\d{4}|1\d{3}-\d{4}/g) ?? [];
+	const lines = sourceText.split('\n').filter((line) => phones.some((phone) => line.includes(phone)));
+	if (lines.length === 0) return contact;
+	return lines.map((line) => line.replace(/^\s*(문의처?|연락처)\s*[:：]\s*/, '').replace(/[☎☏]\s*/g, '').trim()).join('\n');
+}
+
 /** AI 답변에 빠진 항목이 있어도 화면이 깨지지 않도록 모양을 맞춥니다. */
 function normalize(data: any): Explanation {
 	if (!data || typeof data !== 'object') {
@@ -89,7 +105,7 @@ function normalize(data: any): Explanation {
 		facts: pairs(data.facts, 'label', 'value').filter((fact) => fact.value),
 		consequence: text(data.consequence),
 		glossary: pairs(data.glossary, 'term', 'meaning').filter((entry) => entry.term && entry.meaning),
-		contact: text(data.contact),
+		contact: verifiedContact(text(data.contact), text(data.source_text)),
 		caution: text(data.caution),
 		source_text: text(data.source_text)
 	};
