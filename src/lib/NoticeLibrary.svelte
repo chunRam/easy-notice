@@ -101,7 +101,11 @@
 								<ul>
 									{#each entries as entry (entry.id)}
 										<li>
-											<time datetime={entry.createdAt.toISOString()}>{entry.createdAt.toLocaleDateString(locale)}</time>
+											<!-- 저장한 글은 저장할 때의 언어 그대로이므로, 어떤 언어로 저장했는지 함께 보여 줍니다. -->
+											<p class="when">
+												<time datetime={entry.createdAt.toISOString()}>{entry.createdAt.toLocaleDateString(locale)}</time>
+												<span lang={MODES.find((item) => item.id === entry.mode)?.htmlLang}>· {MODES.find((item) => item.id === entry.mode)?.label ?? entry.mode}</span>
+											</p>
 											<div lang={entry.mode === 'easy-ko' ? 'ko' : entry.mode}>
 												<strong>{entry.title}</strong>
 												<p>{entry.summary}</p>
@@ -134,6 +138,6 @@
 	details[open] summary { margin-bottom: 0.8rem; }
 	.account { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; }
 	li { padding: 0.75rem 0; border-top: 1px solid var(--line); }
-	time { color: var(--muted); font-size: 0.85rem; }
+	.when { color: var(--muted); font-size: 0.85rem; }
 	li .btn { padding-inline: 0; }
 </style>

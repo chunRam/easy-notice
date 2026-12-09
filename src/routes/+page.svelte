@@ -12,6 +12,7 @@
 	} from '#lib/calendar.ts';
 	import { MODES, STRINGS } from '#lib/i18n.ts';
 	import { toJpegDataUrl } from '#lib/image.ts';
+	import { SAMPLES } from '#lib/samples.ts';
 	import { hasVoice, speak, speechSupported, stopSpeaking } from '#lib/speech.ts';
 	import type { ErrorCode, Explanation, Mode, QA, Todo } from '#lib/types.ts';
 
@@ -20,6 +21,8 @@
 	let largeText = $state(false);
 	/** 줄여서 준비해 둔 사진 (없으면 null) */
 	let image = $state<string | null>(null);
+	/** 예시 안내문 고르는 목록을 펼쳤는지 */
+	let showSamples = $state(false);
 	let view = $state<'home' | 'loading' | 'result'>('home');
 	let error = $state<ErrorCode | null>(null);
 	let result = $state<Explanation | null>(null);
@@ -78,6 +81,7 @@
 
 	async function prepareImage(source: Blob | string) {
 		error = null;
+		showSamples = false;
 		try {
 			image = await toJpegDataUrl(source);
 		} catch {
@@ -102,6 +106,10 @@
 				throw new RequestError(data.error);
 			}
 			result = data.result as Explanation;
+			versions = { [mode]: result };
+			firstResult = result;
+			switching = null;
+			switchError = null;
 			answers = [];
 			question = '';
 			askError = null;
@@ -129,11 +137,64 @@
 		speaking = false;
 		voiceMissing = false;
 		result = null;
+		versions = {};
+		firstResult = null;
+		switching = null;
+		switchError = null;
 		image = null;
 		answers = [];
 		error = null;
 		view = 'home';
 		window.scrollTo({ top: 0 });
+	}
+
+	// ── 결과를 다른 언어로 보기 ────────────────────────────────
+	/**
+	 * 지금 보는 안내문에서 이미 받아 둔 언어별 정리.
+	 * 같은 언어를 다시 누르면 AI를 부르지 않고 여기 있는 것을 보여 줍니다.
+	 */
+	let versions: Partial<Record<Mode, Explanation>> = {};
+	/** 사진을 읽고 처음 받은 정리. 다른 언어는 항상 이것을 보고 다시 씁니다. (번역한 것을 또 번역하면 뜻이 조금씩 달라집니다.) */
+	let firstResult: Explanation | null = null;
+	/** 지금 바꾸는 중인 언어 (바꾸는 중이 아니면 null) */
+	let switching = $state<Mode | null>(null);
+	let switchError = $state<ErrorCode | null>(null);
+
+	async function switchLanguage(next: Mode) {
+		if (!result || next === mode || switching) return;
+		switchError = null;
+		if (!versions[next]) {
+			const current = result;
+			switching = next;
+			try {
+				const response = await fetch('/api/rewrite', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ mode: next, result: firstResult ?? current })
+				});
+				const data = await response.json().catch(() => ({}));
+				if (!response.ok || !data.result) {
+					throw new RequestError(data.error);
+				}
+				// 기다리는 동안 다른 안내문으로 넘어갔다면 받은 답을 버립니다.
+				if (result !== current) return;
+				versions[next] = data.result as Explanation;
+			} catch (cause) {
+				if (result === current) switchError = cause instanceof RequestError ? cause.code : 'busy';
+				return;
+			} finally {
+				if (result === current) switching = null;
+			}
+		}
+		// 읽던 소리는 이전 언어이므로 멈춥니다.
+		stopSpeaking();
+		speaking = false;
+		voiceMissing = false;
+		shareStatus = null;
+		chooseMode(next);
+		result = versions[next] ?? result;
+		// 화면이 쓰는 값(result)을 그대로 기억해 둡니다. 보관함이 "이미 저장한 결과"인지를 이 값으로 구별합니다.
+		versions[next] = result;
 	}
 
 	// ── 소리로 듣기 ───────────────────────────────────────────
@@ -353,9 +414,30 @@
 							<input class="visually-hidden" type="file" accept="image/*" onchange={onFileChosen} />
 						</label>
 					</div>
-					<button class="btn quiet block" type="button" onclick={() => prepareImage('/sample-notice.svg')}>
+					<button
+						class="btn quiet block"
+						type="button"
+						aria-expanded={showSamples}
+						aria-controls="sample-list"
+						onclick={() => (showSamples = !showSamples)}
+					>
 						{t.trySample}
 					</button>
+					{#if showSamples}
+						<div class="samples" id="sample-list">
+							<p class="muted">{t.pickSample}</p>
+							<ul>
+								{#each SAMPLES as sample (sample.id)}
+									<li>
+										<button class="btn sample" type="button" onclick={() => prepareImage(sample.src)}>
+											<img src={sample.thumb} alt="" width="360" height="270" loading="lazy" />
+											<span>{sample.label[mode]}</span>
+										</button>
+									</li>
+								{/each}
+							</ul>
+						</div>
+					{/if}
 				{/if}
 			</section>
 
@@ -376,6 +458,32 @@
 					<p>{result.problem}</p>
 				</section>
 			{:else}
+				<div class="languages" role="group" aria-label={t.changeLanguage}>
+					{#each MODES as item (item.id)}
+						<button
+							class="btn language"
+							type="button"
+							lang={item.htmlLang}
+							aria-pressed={mode === item.id}
+							disabled={switching !== null}
+							onclick={() => switchLanguage(item.id)}
+						>
+							{item.label}
+						</button>
+					{/each}
+				</div>
+				{#if switching}
+					<p class="notice ok switching" role="status">
+						<span class="spinner small" aria-hidden="true"></span>
+						<span>{t.switching}</span>
+					</p>
+				{:else if switchError}
+					<p class="notice danger" role="alert">
+						<Icon name="alert" />
+						<span>{t.errors[switchError]}</span>
+					</p>
+				{/if}
+
 				<div class="actions">
 					{#if canSpeak}
 						<button class="btn listen" type="button" aria-pressed={speaking} onclick={toggleSpeech}>
@@ -747,6 +855,36 @@
 		outline-offset: 2px;
 	}
 
+	/* 예시 안내문 고르기: 작은 그림과 이름이 붙은 버튼을 두 줄 이상으로 늘어놓습니다. */
+	.samples {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
+	.samples ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+		gap: 0.6rem;
+	}
+	.sample {
+		flex-direction: column;
+		justify-content: flex-start;
+		width: 100%;
+		height: 100%;
+		padding: 0.45rem 0.45rem 0.6rem;
+		font-size: 0.9rem;
+	}
+	.sample img {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 3;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: #fff;
+		object-fit: cover;
+		object-position: top;
+	}
+
 	.preview {
 		display: flex;
 		flex-direction: column;
@@ -839,6 +977,39 @@
 	}
 
 	/* ── 결과 ── */
+	/* 결과를 다른 언어로 보는 버튼 네 개. 큰 글씨일 때는 두 줄로 나눕니다. */
+	.languages {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.4rem;
+	}
+	:global(html.large) .languages {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.language {
+		min-height: 2.8rem;
+		padding: 0.4rem 0.3rem;
+		font-size: 0.85rem;
+	}
+	.language[aria-pressed='true'] {
+		border-color: var(--primary);
+		background: var(--primary-soft);
+		color: var(--primary-dark);
+	}
+	.language[aria-pressed='true']:disabled {
+		opacity: 1;
+	}
+	.switching {
+		align-items: center;
+	}
+	.spinner.small {
+		flex: none;
+		width: 1.4rem;
+		height: 1.4rem;
+		margin-top: 0;
+		border-width: 0.2rem;
+	}
+
 	.actions {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));

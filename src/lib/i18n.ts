@@ -15,11 +15,14 @@ export interface Strings {
 	takePhoto: string;
 	pickPhoto: string;
 	trySample: string;
+	pickSample: string;
 	photoReady: string;
 	changePhoto: string;
 	explain: string;
 	reading: string;
 	readingHint: string;
+	changeLanguage: string;
+	switching: string;
 	listen: string;
 	stop: string;
 	noVoice: string;
@@ -83,11 +86,14 @@ export const STRINGS: Record<Mode, Strings> = {
 		takePhoto: '사진 찍기',
 		pickPhoto: '사진 고르기',
 		trySample: '예시 안내문으로 해보기',
+		pickSample: '해 볼 안내문을 하나 골라 주세요',
 		photoReady: '사진이 준비됐어요',
 		changePhoto: '다른 사진으로 바꾸기',
 		explain: '쉽게 알려주세요',
 		reading: '안내문을 읽고 있어요',
 		readingHint: '10초쯤 걸려요. 잠시만 기다려 주세요.',
+		changeLanguage: '다른 말로 보기',
+		switching: '다른 말로 바꾸고 있어요. 10초쯤 걸려요.',
 		listen: '소리로 듣기',
 		stop: '그만 듣기',
 		noVoice: '이 기기에는 이 언어의 음성이 없어서 읽어드릴 수 없어요.',
@@ -145,11 +151,14 @@ export const STRINGS: Record<Mode, Strings> = {
 		takePhoto: 'Take a photo',
 		pickPhoto: 'Choose a photo',
 		trySample: 'Try with a sample notice',
+		pickSample: 'Choose a notice to try',
 		photoReady: 'Your photo is ready',
 		changePhoto: 'Use a different photo',
 		explain: 'Explain it to me',
 		reading: 'Reading your notice',
 		readingHint: 'This takes about 10 seconds.',
+		changeLanguage: 'Read in another language',
+		switching: 'Changing the language. This takes about 10 seconds.',
 		listen: 'Listen',
 		stop: 'Stop',
 		noVoice: 'This device has no voice for this language, so it cannot be read aloud.',
@@ -207,11 +216,14 @@ export const STRINGS: Record<Mode, Strings> = {
 		takePhoto: '拍照',
 		pickPhoto: '选择照片',
 		trySample: '用示例通知单试一试',
+		pickSample: '请选择一张要试的通知单',
 		photoReady: '照片已准备好',
 		changePhoto: '换一张照片',
 		explain: '请为我说明',
 		reading: '正在阅读通知单',
 		readingHint: '大约需要10秒,请稍候。',
+		changeLanguage: '用其他语言查看',
+		switching: '正在切换语言,大约需要10秒。',
 		listen: '朗读',
 		stop: '停止朗读',
 		noVoice: '此设备没有该语言的语音,无法朗读。',
@@ -269,11 +281,14 @@ export const STRINGS: Record<Mode, Strings> = {
 		takePhoto: 'Chụp ảnh',
 		pickPhoto: 'Chọn ảnh',
 		trySample: 'Thử với thông báo mẫu',
+		pickSample: 'Hãy chọn một thông báo để thử',
 		photoReady: 'Ảnh đã sẵn sàng',
 		changePhoto: 'Đổi ảnh khác',
 		explain: 'Giải thích giúp tôi',
 		reading: 'Đang đọc thông báo',
 		readingHint: 'Mất khoảng 10 giây. Vui lòng chờ một chút.',
+		changeLanguage: 'Xem bằng ngôn ngữ khác',
+		switching: 'Đang đổi ngôn ngữ. Mất khoảng 10 giây.',
 		listen: 'Nghe đọc',
 		stop: 'Dừng đọc',
 		noVoice: 'Thiết bị này không có giọng đọc cho ngôn ngữ này nên không thể đọc thành tiếng.',
