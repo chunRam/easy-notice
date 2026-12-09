@@ -41,6 +41,10 @@ export async function chat(messages: ChatMessage[], options: ChatOptions = {}): 
 		messages,
 		max_tokens: options.maxTokens ?? 8000
 	};
+	// 모델이 답하기 전에 '속으로 생각'하는 기능을 끕니다. 글자가 빽빽한 문서에서 생각에 답변 분량을 다 써서
+	// 정리 결과가 중간에 잘리는 일이 있었고(시험에서 확인), 끄면 답도 2~3배 빨리 옵니다.
+	// OpenRouter 전용 설정이라 다른 서비스에는 보내지 않습니다.
+	if (LLM_BASE_URL.includes('openrouter.ai')) body.reasoning = { enabled: false };
 	if (options.jsonSchema) {
 		body.response_format = {
 			type: 'json_schema',
@@ -87,6 +91,9 @@ export async function chat(messages: ChatMessage[], options: ChatOptions = {}): 
 		throw new LLMError('failed', `LLM API 오류 (${status}): ${message}`, 502);
 	}
 
+	if (data?.choices?.[0]?.finish_reason === 'length') {
+		throw new LLMError('failed', 'LLM 답변이 분량 한도에 걸려 중간에 잘렸습니다.', 502);
+	}
 	const content = data?.choices?.[0]?.message?.content;
 	const text =
 		typeof content === 'string'

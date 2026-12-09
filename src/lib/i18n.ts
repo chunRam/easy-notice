@@ -37,6 +37,7 @@ export interface Strings {
 	pastDate: string;
 	facts: string;
 	moreFacts: string;
+	accountCheck: string;
 	share: string;
 	shareCopied: string;
 	shareFailed: string;
@@ -102,6 +103,7 @@ export const STRINGS: Record<Mode, Strings> = {
 		pastDate: '이미 지난 날짜예요. 물어볼 곳에 확인해 보세요.',
 		facts: '꼭 확인할 내용',
 		moreFacts: '나머지 내용 더 보기',
+		accountCheck: '계좌번호는 종이에 적힌 숫자와 한 자리씩 맞춰 보세요.',
 		share: '가족에게 보내기',
 		shareCopied: '내용을 복사했어요. 카카오톡이나 문자에 붙여 넣어 보내세요.',
 		shareFailed: '보내지 못했어요. 다시 눌러 주세요.',
@@ -163,6 +165,7 @@ export const STRINGS: Record<Mode, Strings> = {
 		pastDate: 'This date has already passed. Please check with the contact listed.',
 		facts: 'Key details',
 		moreFacts: 'Show more details',
+		accountCheck: 'Check the account number against the paper, digit by digit.',
 		share: 'Send to someone',
 		shareCopied: 'Copied. Paste it into a message to send it.',
 		shareFailed: 'Could not send. Please try again.',
@@ -224,6 +227,7 @@ export const STRINGS: Record<Mode, Strings> = {
 		pastDate: '这个日期已经过了,请向咨询处确认。',
 		facts: '重要信息',
 		moreFacts: '查看其余信息',
+		accountCheck: '请对照纸上的数字,逐位核对账号。',
 		share: '发送给家人',
 		shareCopied: '内容已复制,请粘贴到聊天或短信中发送。',
 		shareFailed: '发送失败,请再试一次。',
@@ -285,6 +289,7 @@ export const STRINGS: Record<Mode, Strings> = {
 		pastDate: 'Ngày này đã qua. Hãy hỏi lại nơi liên hệ.',
 		facts: 'Thông tin quan trọng',
 		moreFacts: 'Xem thêm thông tin',
+		accountCheck: 'Hãy so từng chữ số của số tài khoản với tờ giấy.',
 		share: 'Gửi cho người thân',
 		shareCopied: 'Đã sao chép. Hãy dán vào tin nhắn để gửi.',
 		shareFailed: 'Không gửi được. Vui lòng thử lại.',

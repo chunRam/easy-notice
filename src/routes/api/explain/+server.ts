@@ -26,21 +26,30 @@ export const POST: RequestHandler = async ({ request }) => {
 		return fail('bad_image', 413);
 	}
 
+	const messages: Parameters<typeof chat>[0] = [
+		{ role: 'system', content: explainSystemPrompt(mode) },
+		{
+			role: 'user',
+			content: [
+				{ type: 'image_url', image_url: { url: image } },
+				{ type: 'text', text: '이 안내문을 읽고 정리해 주세요.' }
+			]
+		}
+	];
+
 	try {
-		const answer = await chat(
-			[
-				{ role: 'system', content: explainSystemPrompt(mode) },
-				{
-					role: 'user',
-					content: [
-						{ type: 'image_url', image_url: { url: image } },
-						{ type: 'text', text: '이 안내문을 읽고 정리해 주세요.' }
-					]
-				}
-			],
-			{ jsonSchema: { name: 'notice_explanation', schema: EXPLANATION_SCHEMA } }
-		);
-		return json({ result: normalize(parseJson(answer)) });
+		// AI 답변이 가끔 비어 있거나 깨져서 옵니다. 그럴 때는 한 번만 다시 시도합니다.
+		for (let attempt = 1; ; attempt++) {
+			try {
+				const answer = await chat(messages, {
+					jsonSchema: { name: 'notice_explanation', schema: EXPLANATION_SCHEMA }
+				});
+				return json({ result: normalize(parseJson(answer)) });
+			} catch (cause) {
+				if (attempt === 2 || !(cause instanceof LLMError) || cause.code !== 'failed') throw cause;
+				console.warn(`[쉬운안내] 다시 시도합니다: ${cause.detail}`);
+			}
+		}
 	} catch (cause) {
 		return failFrom(cause);
 	}
@@ -67,7 +76,7 @@ function todos(value: unknown): Todo[] {
 				ways: Array.isArray(item?.ways) ? item.ways.map(text).filter(Boolean) : [],
 				// 화면이 "언제까지"라는 머리말을 붙이므로, AI가 덧붙인 "까지"나 "By"는 뗍니다.
 				when: text(item?.when)
-					.replace(/\s*까지\.?$/, '')
+					.replace(/\s*까지\.?(?=\s*\(|$)/, '')
 					.replace(/^by\s+/i, ''),
 				date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''
 			};
@@ -82,6 +91,11 @@ function todos(value: unknown): Todo[] {
  */
 function verifiedContact(contact: string, sourceText: string): string {
 	const squeezed = sourceText.replace(/\s+/g, '');
+	// "전화번호는 보이지 않습니다"처럼 AI가 덧붙인 설명은 문의처가 아니므로 뗍니다.
+	contact = contact
+		.replace(/\s*\([^)]*(않습니다|없습니다)[^)]*\)/g, '')
+		.replace(/[^.\n]*(않습니다|없습니다)\.?/g, '')
+		.trim();
 	const words = contact.match(/[가-힣]+/g) ?? [];
 	if (words.every((word) => squeezed.includes(word))) return contact;
 
@@ -89,6 +103,22 @@ function verifiedContact(contact: string, sourceText: string): string {
 	const lines = sourceText.split('\n').filter((line) => phones.some((phone) => line.includes(phone)));
 	if (lines.length === 0) return contact;
 	return lines.map((line) => line.replace(/^\s*(문의처?|연락처)\s*[:：]\s*/, '').replace(/[☎☏]\s*/g, '').trim()).join('\n');
+}
+
+/**
+ * '조심하세요'에 보여 줄 글을 만듭니다.
+ * 못 읽은 부분은 그대로 쓰고, 사기 신호는 근거로 든 문장이 실제로 원문에 있을 때만 씁니다.
+ * 근거 없는 경고는 정상 고지서를 의심하게 만들기 때문입니다.
+ */
+function caution(data: any, sourceText: string): string {
+	const squeezed = sourceText.replace(/\s+/g, '');
+	const signs = pairs(data.scam_signs, 'quote', 'reason')
+		.filter((sign) => {
+			const quote = sign.quote.replace(/\s+/g, '');
+			return sign.reason && quote.length >= 4 && squeezed.includes(quote);
+		})
+		.map((sign) => sign.reason);
+	return [text(data.unreadable), ...signs].filter(Boolean).join('\n');
 }
 
 /** AI 답변에 빠진 항목이 있어도 화면이 깨지지 않도록 모양을 맞춥니다. */
@@ -106,7 +136,7 @@ function normalize(data: any): Explanation {
 		consequence: text(data.consequence),
 		glossary: pairs(data.glossary, 'term', 'meaning').filter((entry) => entry.term && entry.meaning),
 		contact: verifiedContact(text(data.contact), text(data.source_text)),
-		caution: text(data.caution),
+		caution: caution(data, text(data.source_text)),
 		source_text: text(data.source_text)
 	};
 	if (result.readable && !result.title && !result.summary) {

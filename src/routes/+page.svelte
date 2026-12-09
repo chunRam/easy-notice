@@ -176,6 +176,16 @@
 		return lines;
 	}
 
+	// ── 계좌번호 확인 안내 ─────────────────────────────────────
+	// 작은 글씨로 적힌 긴 숫자는 AI가 한 자리를 틀리게 읽을 수 있습니다(시험에서 확인).
+	// 계좌번호가 들어간 항목에는 종이와 맞춰 보라는 안내를 붙입니다.
+	const BANK_WORD = /계좌|은행|농협|우체국|account|bank|账户|账号|银行|tài khoản|ngân hàng/i;
+	const ACCOUNT_NUMBER = /\d{3,6}-\d{2,8}-[\d-]{2,}|\d{10,14}/;
+	const hasAccount = (...texts: string[]) => {
+		const joined = texts.join(' ');
+		return BANK_WORD.test(joined) && ACCOUNT_NUMBER.test(joined);
+	};
+
 	// ── 달력에 넣기 ───────────────────────────────────────────
 	/** 달력 버튼을 보여줄 날짜. 원문에서 확인되지 않는 날짜면 null입니다. */
 	function calendarDate(todo: Todo): string | null {
@@ -428,6 +438,9 @@
 												</ul>
 											</div>
 										{/if}
+										{#if hasAccount(todo.what, ...todo.ways)}
+											<p class="check-number">{t.accountCheck}</p>
+										{/if}
 										{#if todo.when}
 											<p class="when"><span>{t.deadline}</span> {todo.when}</p>
 										{/if}
@@ -469,6 +482,7 @@
 								<div>
 									<dt>{fact.label}</dt>
 									<dd>{fact.value}</dd>
+{#if hasAccount(fact.label, fact.value)}<dd class="check-number">{t.accountCheck}</dd>{/if}
 								</div>
 							{/each}
 						</dl>
@@ -480,6 +494,7 @@
 										<div>
 											<dt>{fact.label}</dt>
 											<dd>{fact.value}</dd>
+{#if hasAccount(fact.label, fact.value)}<dd class="check-number">{t.accountCheck}</dd>{/if}
 										</div>
 									{/each}
 								</dl>
@@ -775,6 +790,10 @@
 		flex-direction: column;
 		gap: 0.3rem;
 	}
+	/* 조심할 점이 여러 개면 한 줄에 하나씩 보여 줍니다. */
+	.notice.warn p {
+		white-space: pre-line;
+	}
 	.notice h2 {
 		display: flex;
 		align-items: center;
@@ -999,6 +1018,12 @@
 	}
 	.glossary dt {
 		font-weight: 800;
+	}
+	.facts dd.check-number,
+	.check-number {
+		color: var(--danger-ink);
+		font-size: 0.95rem;
+		font-weight: 600;
 	}
 
 	.contact {
